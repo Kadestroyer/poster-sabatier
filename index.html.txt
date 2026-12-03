@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Réaction de Sabatier — Poster Interactif 3D</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: rgba(17, 24, 39, 0.94);
+      --accent: #38bdf8;
+      --accent-2: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* --- ÉCRAN VIDÉO D'INTRO --- */
+    #intro-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: #05070c;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    #intro-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .intro-box {
+      position: relative;
+      width: 100%;
+      max-width: 900px;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.75);
+      border: 1px solid var(--border);
+      background: #000;
+    }
+
+    #intro-video {
+      width: 100%;
+      max-height: 78vh;
+      display: block;
+      object-fit: contain;
+    }
+
+    #skip-intro-btn {
+      position: absolute;
+      bottom: 18px;
+      right: 18px;
+      background: rgba(15, 23, 42, 0.85);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    #skip-intro-btn:hover {
+      background: var(--accent);
+      color: #06101d;
+      border-color: var(--accent);
+      transform: scale(1.04);
+    }
+
+    /* --- SCÈNE PRINCIPALE POSTER 3D --- */
+    #main-stage {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px 40px;
+      gap: 18px;
+    }
+
+    .header-bar {
+      text-align: center;
+      max-width: 720px;
+    }
+
+    .header-bar h1 {
+      font-size: clamp(1.4rem, 3vw, 2.2rem);
+      letter-spacing: -0.02em;
+    }
+
+    .header-bar p {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-top: 6px;
+    }
+
+    .top-actions {
+      margin-top: 10px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .ghost-btn {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .ghost-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    /* Conteneur perspective 3D */
+    .scene-3d {
+      perspective: 1300px;
+      width: min(92vw, 470px);
+      aspect-ratio: 3 / 4.2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Zoom lorsque qu'une section est ouverte */
+    body.menu-open .scene-3d {
+      transform: scale(1.12) translateX(-8%);
+    }
+
+    @media (max-width: 900px) {
+      body.menu-open .scene-3d {
+        transform: scale(1.05) translateY(-6%);
+      }
+    }
+
+    .poster-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 16px;
+      transform-style: preserve-3d;
+      transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      transition: transform 0.14s ease-out, box-shadow 0.25s ease;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.65),
+        0 0 0 1px rgba(255, 255, 255, 0.15);
+      overflow: hidden;
+      background: #111827;
+      touch-action: none;
+    }
+
+    .poster-card.resetting {
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .poster-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    /* Reflet holographique façon carte Pokémon */
+    .holo-glare {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        circle at var(--gx, 50%) var(--gy, 50%),
+        rgba(255, 255, 255, 0.28) 0%,
+        rgba(56, 189, 248, 0.12) 28%,
+        transparent 62%
+      );
+      mix-blend-mode: screen;
+      opacity: 0.85;
+      z-index: 2;
+    }
+
+    /* 4 Zones cliquables sur le poster */
+    .zone-btn {
+      position: absolute;
+      z-index: 4;
+      background: rgba(56, 189, 248, 0.08);
+      border: 2px dashed rgba(255, 255, 255, 0.35);
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+      padding: 6px 8px;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .zone-btn:hover,
+    .zone-btn.active {
+      background: rgba(56, 189, 248, 0.26);
+      border: 2px solid var(--accent-2);
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.45);
+    }
+
+    .zone-badge {
+      background: rgba(15, 23, 42, 0.9);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    /* Positions approximatives des 4 blocs sur ton poster (à affiner si besoin) */
+    #zone-1 { top: 22%; left: 3%; width: 46%; height: 21%; }
+    #zone-2 { top: 28%; left: 51%; width: 46%; height: 21%; }
+    #zone-3 { top: 47%; left: 3%; width: 94%; height: 22%; }
+    #zone-4 { top: 70%; left: 48%; width: 49%; height: 24%; }
+
+    /* --- MENU LATÉRAL / MODALE DÉTAILLÉE + VIDÉO --- */
+    #detail-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(100vw, 480px);
+      height: 100vh;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      border-left: 1px solid var(--border);
+      z-index: 60;
+      transform: translateX(100%);
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 22px;
+      gap: 16px;
+      box-shadow: -20px 0 60px rgba(0, 0, 0, 0.65);
+    }
+
+    #detail-drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .drawer-tag {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-2);
+    }
+
+    #close-drawer-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid var(--border);
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    #close-drawer-btn:hover {
+      background: rgba(239, 68, 68, 0.25);
+    }
+
+    #drawer-title {
+      font-size: 1.35rem;
+      line-height: 1.25;
+    }
+
+    .video-wrapper {
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+      border: 1px solid var(--border);
+    }
+
+    #capsule-video {
+      width: 100%;
+      max-height: 270px;
+      display: block;
+    }
+
+    .drawer-text {
+      color: #e2e8f0;
+      font-size: 0.98rem;
+      line-height: 1.6;
+    }
+
+    .drawer-text p {
+      margin-bottom: 10px;
+    }
+
+    .formula-box {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1rem;
+      color: var(--accent);
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. VIDÉO D'INTRO AU LANCEMENT -->
+  <div id="intro-overlay">
+    <div class="intro-box">
+      <video id="intro-video" src="intro.mp4" autoplay playsinline controls></video>
+      <button id="skip-intro-btn" type="button">Passer l'intro →</button>
+    </div>
+  </div>
+
+  <!-- 2. POSTER EN MODE 3D -->
+  <main id="main-stage">
+    <header class="header-bar">
+      <h1>Paul Sabatier — Poster Interactif 3D</h1>
+      <p>Bouge ton doigt ou ta souris pour incliner le poster, puis clique sur l’une des 4 parties.</p>
+      <div class="top-actions">
+        <button id="replay-intro-btn" class="ghost-btn" type="button">↺ Revoir l'intro</button>
+      </div>
+    </header>
+
+    <div class="scene-3d" id="scene-3d">
+      <div class="poster-card" id="poster-card">
+        <img class="poster-img" src="poster.jpg" alt="Poster Paul Sabatier" />
+        <div class="holo-glare" id="holo-glare"></div>
+
+        <!-- 4 zones cliquables -->
+        <button class="zone-btn" id="zone-1" data-section="1" type="button" aria-label="Partie 1 : Problèmes concrets">
+          <span class="zone-badge">1. Problèmes</span>
+        </button>
+
+        <button class="zone-btn" id="zone-2" data-section="2" type="button" aria-label="Partie 2 : Difficultés au labo">
+          <span class="zone-badge">2. Labo</span>
+        </button>
+
+        <button class="zone-btn" id="zone-3" data-section="3" type="button" aria-label="Partie 3 : Solution et équation">
+          <span class="zone-badge">3. Solution & Équation</span>
+        </button>
+
+        <button class="zone-btn" id="zone-4" data-section="4" type="button" aria-label="Partie 4 : Découvertes et avancées">
+          <span class="zone-badge">4. Avancées</span>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- 3. MENU DÉTAILLÉ + VIDÉO ASSOCIÉE -->
+  <aside id="detail-drawer" aria-live="polite">
+    <div class="drawer-top">
+      <span class="drawer-tag" id="drawer-tag">Partie 1 / 4</span>
+      <button id="close-drawer-btn" type="button" aria-label="Fermer le menu">✕</button>
+    </div>
+    <h2 id="drawer-title">Titre</h2>
+
+    <div class="video-wrapper">
+      <video id="capsule-video" controls playsinline></video>
+    </div>
+
+    <div class="drawer-text" id="drawer-content"></div>
+  </aside>
+
+  <script>
+    // Données des 4 parties + vidéos associées
+    const SECTIONS = {
+      1: {
+        tag: "Partie 1 sur 4 • Problèmes concrets",
+        title: "Quels problèmes concrets devaient être résolus ?",
+        video: "capsule1.mp4",
+        html: `
+          <p>À la fin du XIXᵉ siècle, faire réagir certaines molécules — notamment pour ajouter de l’hydrogène — demandait souvent des conditions extrêmes, lentes, coûteuses et dangereuses.</p>
+          <p>En clair : au début, ça ne cassait pas trois pattes à un carbone ! Il fallait trouver un moyen plus efficace et plus sûr.</p>
+          <p>Dans l’industrie, il y avait un besoin concret de transformer des huiles liquides en matières plus stables ou solides (savons, bougies, margarine) sans immobiliser des installations pendant des plombes.</p>
+        `
+      },
+      2: {
+        tag: "Partie 2 sur 4 • Difficultés au labo",
+        title: "Quelles difficultés rencontrées au laboratoire ?",
+        video: "capsule2.mp4",
+        html: `
+          <p><strong>Cinétique lente :</strong> certaines réactions étaient si lentes qu’il était difficile d’observer et d’optimiser leur vitesse.</p>
+          <p><strong>Surface et choix du métal :</strong> un bloc massif offre peu de surface de contact ; il faut une forme bien divisée (comme une poudre) pour accueillir les réactifs.</p>
+          <p><strong>Empoisonnement catalytique :</strong> des impuretés (comme le soufre) peuvent se fixer sur le catalyseur et le bloquer. Il a fallu beaucoup de rigueur pour obtenir des résultats reproductibles.</p>
+        `
+      },
+      3: {
+        tag: "Partie 3 sur 4 • Solution et équation",
+        title: "En quoi consiste la solution et l’équation ?",
+        video: "capsule3.mp4",
+        html: `
+          <p>Avec Jean-Baptiste Senderens, Paul Sabatier met en avant la <strong>catalyse hétérogène</strong> : un métal solide (le <strong>nickel</strong>) facilite la réaction de molécules (souvent gazeuses) à température modérée, <strong>sans être consommé</strong>.</p>
+          <div class="formula-box">CO₂ + 4 H₂ ──(Ni, chaleur)──▶ CH₄ + 2 H₂O</div>
+          <p><strong>Méthanation (réaction de Sabatier) :</strong> le dioxyde de carbone et le dihydrogène réagissent pour former du méthane et de l’eau.</p>
+        `
+      },
+      4: {
+        tag: "Partie 4 sur 4 • Découvertes et avancées",
+        title: "Quelles découvertes et avancées grâce à cette réaction ?",
+        video: "capsule4.mp4",
+        html: `
+          <p><strong>Prix Nobel 1912 & industrie :</strong> l’hydrogénation catalytique a transformé la chimie moderne (margarine, composés organiques, carburants).</p>
+          <p><strong>Spatial et futur :</strong> à bord de l’ISS, la réaction de Sabatier aide à recycler le CO₂ expiré pour produire de l’eau, et elle est étudiée pour produire du méthane (carburant) sur Mars.</p>
+        `
+      }
+    };
+
+    // --- GESTION DE L'INTRO ---
+    const introOverlay = document.getElementById("intro-overlay");
+    const introVideo = document.getElementById("intro-video");
+    const skipIntroBtn = document.getElementById("skip-intro-btn");
+    const replayIntroBtn = document.getElementById("replay-intro-btn");
+
+    function closeIntro() {
+      introVideo.pause();
+      introOverlay.classList.add("hidden");
+    }
+
+    function openIntro() {
+      closeDrawer();
+      introOverlay.classList.remove("hidden");
+      introVideo.currentTime = 0;
+      introVideo.play().catch(() => {});
+    }
+
+    skipIntroBtn.addEventListener("click", closeIntro);
+    introVideo.addEventListener("ended", closeIntro);
+    replayIntroBtn.addEventListener("click", openIntro);
+
+    // --- EFFET 3D CARTE POKÉMON ---
+    const scene3d = document.getElementById("scene-3d");
+    const posterCard = document.getElementById("poster-card");
+    const holoGlare = document.getElementById("holo-glare");
+
+    function updateTilt(clientX, clientY) {
+      const rect = scene3d.getBoundingClientRect();
+      const x = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      const y = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+
+      const rotateY = (x - 0.5) * 24;  // -12deg à +12deg
+      const rotateX = (0.5 - y) * 24;  // -12deg à +12deg
+
+      posterCard.classList.remove("resetting");
+      posterCard.style.setProperty("--rx", `${rotateX.toFixed(2)}deg`);
+      posterCard.style.setProperty("--ry", `${rotateY.toFixed(2)}deg`);
+      holoGlare.style.setProperty("--gx", `${(x * 100).toFixed(1)}%`);
+      holoGlare.style.setProperty("--gy", `${(y * 100).toFixed(1)}%`);
+    }
+
+    function resetTilt() {
+      posterCard.classList.add("resetting");
+      posterCard.style.setProperty("--rx", "0deg");
+      posterCard.style.setProperty("--ry", "0deg");
+      holoGlare.style.setProperty("--gx", "50%");
+      holoGlare.style.setProperty("--gy", "50%");
+    }
+
+    scene3d.addEventListener("pointermove", (e) => {
+      updateTilt(e.clientX, e.clientY);
+    });
+
+    scene3d.addEventListener("pointerleave", resetTilt);
+
+    // --- MENU LATÉRAL + ZOOM + VIDÉO ---
+    const detailDrawer = document.getElementById("detail-drawer");
+    const closeDrawerBtn = document.getElementById("close-drawer-btn");
+    const drawerTag = document.getElementById("drawer-tag");
+    const drawerTitle = document.getElementById("drawer-title");
+    const drawerContent = document.getElementById("drawer-content");
+    const capsuleVideo = document.getElementById("capsule-video");
+    const zoneButtons = document.querySelectorAll(".zone-btn");
+
+    function openSection(id) {
+      const data = SECTIONS[id];
+      if (!data) return;
+
+      zoneButtons.forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.section === String(id));
+      });
+
+      drawerTag.textContent = data.tag;
+      drawerTitle.textContent = data.title;
+      drawerContent.innerHTML = data.html;
+
+      capsuleVideo.src = data.video;
+      capsuleVideo.load();
+      capsuleVideo.play().catch(() => {});
+
+      document.body.classList.add("menu-open");
+      detailDrawer.classList.add("open");
+    }
+
+    function closeDrawer() {
+      capsuleVideo.pause();
+      document.body.classList.remove("menu-open");
+      detailDrawer.classList.remove("open");
+      zoneButtons.forEach((btn) => btn.classList.remove("active"));
+    }
+
+    zoneButtons.forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openSection(btn.dataset.section);
+      });
+    });
+
+    closeDrawerBtn.addEventListener("click", closeDrawer);
+  </script>
+</body>
+</html>
