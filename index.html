@@ -219,7 +219,7 @@
       transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
-    /* Style des zones "Texte + Vidéo" (encadrés rouges) */
+    /* Style des zones "Texte + Vidéo" */
     .zone-text {
       background: rgba(56, 189, 248, 0.06);
       border: 2px dashed rgba(56, 189, 248, 0.65);
@@ -232,7 +232,7 @@
       box-shadow: 0 0 18px rgba(245, 158, 11, 0.45);
     }
 
-    /* Style des zones "BD animée uniquement" (encadrés marron) */
+    /* Style des zones "BD animée uniquement" */
     .zone-comic {
       background: rgba(168, 85, 247, 0.08);
       border: 2px dashed rgba(168, 85, 247, 0.75);
@@ -263,19 +263,15 @@
     }
 
     /* Coordonnées ajustées sur les 4 rangées en quinconce du poster */
-    /* Rangée 1 : Avant, quels problèmes concrets... (gauche) | BD 1 & 2 (droite) */
     #text-1  { top: 15.6%; left: 1.4%;  width: 65.8%; height: 21.2%; }
     #comic-1 { top: 15.6%; left: 68.0%; width: 30.6%; height: 21.2%; }
 
-    /* Rangée 2 : BD 3 & 4 (gauche) | Quelles difficultés rencontrées... (droite) */
     #comic-2 { top: 37.8%; left: 1.4%;  width: 30.6%; height: 21.2%; }
     #text-2  { top: 37.8%; left: 32.8%; width: 65.8%; height: 21.2%; }
 
-    /* Rangée 3 : En quoi consiste la réaction... (gauche) | BD 5 & 6 (droite) */
     #text-3  { top: 60.0%; left: 1.4%;  width: 65.8%; height: 19.6%; }
     #comic-3 { top: 60.0%; left: 68.0%; width: 30.6%; height: 19.6%; }
 
-    /* Rangée 4 : BD 7 & 8 (gauche) | Répercussions sur la recherche... (droite) */
     #comic-4 { top: 80.5%; left: 1.4%;  width: 30.6%; height: 18.4%; }
     #text-4  { top: 80.5%; left: 32.8%; width: 65.8%; height: 18.4%; }
 
@@ -361,6 +357,18 @@
 
     .drawer-text p {
       margin-bottom: 10px;
+    }
+
+    .drawer-text ul {
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .drawer-text ul ul {
+      margin-top: 6px;
+      gap: 6px;
     }
 
     .formula-box {
@@ -499,7 +507,7 @@
     </div>
   </main>
 
-  <!-- 3. MENU LATÉRAL (ZONES ROUGES : VIDÉO + TEXTE) -->
+  <!-- 3. MENU LATÉRAL (VIDÉO + TEXTE) -->
   <aside id="detail-drawer" aria-live="polite">
     <div class="drawer-top">
       <span class="drawer-tag" id="drawer-tag">Partie 1 / 4</span>
@@ -514,7 +522,7 @@
     <div class="drawer-text" id="drawer-content"></div>
   </aside>
 
-  <!-- 4. MODALE VIDÉO SEULE (ZONES MARRON : ANIMATION BD) -->
+  <!-- 4. MODALE VIDÉO SEULE (ANIMATION BD) -->
   <div id="comic-modal" role="dialog" aria-modal="true" aria-label="Animation de la bande dessinée">
     <div class="comic-modal-box">
       <button id="close-comic-btn" type="button" aria-label="Fermer la vidéo">✕</button>
@@ -523,28 +531,26 @@
   </div>
 
   <script>
-    // Données des 4 zones rouges (Texte + Vidéo)
     const TEXT_SECTIONS = {
       1: {
         tag: "Partie 1 sur 4 • Contexte & Problèmes",
         title: "Avant, quels problèmes concrets devaient être résolus ?",
         video: "capsule1.mp4",
-        html: 
+        html: `
           <ul>
-    <li><strong>Réactions trop lentes ou trop gourmandes en énergie :</strong> à la fin du XIXᵉ siècle, faire réagir certaines molécules (notamment l’hydrogénation) exige souvent des conditions extrêmes, coûteuses ou dangereuses, avec un rendement limité.</li>
-    <li><strong>Valorisation des huiles et matières grasses :</strong> l’industrie cherche des procédés efficaces pour transformer des huiles liquides en matières plus stables ou solides (savons, bougies, margarine) et pour produire des composés organiques utiles à plus grande échelle.</li>
-    <li><strong>Utilisation de catalyseurs métalliques :</strong> avant Sabatier, on utilisait surtout des métaux précieux et coûteux (comme le platine) pour accélérer les réactions. Il a démontré que des métaux courants finement divisés, comme le nickel, pouvaient hydrogéner des composés gazeux de manière très efficace.</li>
-    <li><strong>Systèmes à hydrogène naissant :</strong> avant les travaux de Sabatier, l’hydrogénation reposait principalement sur l’utilisation de systèmes chimiques capables de libérer de l’hydrogène, appelés systèmes à <em>hydrogène naissant</em>.</li>
-    <li>
-      <strong>Limites de l’acide iodhydrique concentré :</strong> il constituait également un puissant agent réducteur, mais son utilisation présentait deux inconvénients majeurs :
-      <ul>
-        <li>Des risques importants d’explosion dus aux fortes pressions dans les tubes scellés.</li>
-        <li>Des réactions secondaires d’isomérisation susceptibles de modifier les molécules recherchées.</li>
-      </ul>
-    </li>
-  </ul>
-`
-
+            <li><strong>Réactions trop lentes ou trop gourmandes en énergie :</strong> à la fin du XIXᵉ siècle, faire réagir certaines molécules (notamment l’hydrogénation) exige souvent des conditions extrêmes, coûteuses ou dangereuses, avec un rendement limité.</li>
+            <li><strong>Valorisation des huiles et matières grasses :</strong> l’industrie cherche des procédés efficaces pour transformer des huiles liquides en matières plus stables ou solides (savons, bougies, margarine) et pour produire des composés organiques utiles à plus grande échelle.</li>
+            <li><strong>Utilisation de catalyseurs métalliques :</strong> avant Sabatier, on utilisait surtout des métaux précieux et coûteux (comme le platine) pour accélérer les réactions. Il a démontré que des métaux courants finement divisés, comme le nickel, pouvaient hydrogéner des composés gazeux de manière très efficace.</li>
+            <li><strong>Systèmes à hydrogène naissant :</strong> avant les travaux de Sabatier, l’hydrogénation reposait principalement sur l’utilisation de systèmes chimiques capables de libérer de l’hydrogène, appelés systèmes à <em>hydrogène naissant</em>.</li>
+            <li>
+              <strong>Limites de l’acide iodhydrique concentré :</strong> il constituait également un puissant agent réducteur, mais son utilisation présentait deux inconvénients majeurs :
+              <ul>
+                <li>Des risques importants d’explosion dus aux fortes pressions dans les tubes scellés.</li>
+                <li>Des réactions secondaires d’isomérisation susceptibles de modifier les molécules recherchées.</li>
+              </ul>
+            </li>
+          </ul>
+        `
       },
       2: {
         tag: "Partie 2 sur 4 • Difficultés au labo",
@@ -576,7 +582,6 @@
       }
     };
 
-    // Vidéos des 4 zones marron (Animation des planches de BD uniquement)
     const COMIC_VIDEOS = {
       1: "bd1.mp4",
       2: "bd2.mp4",
@@ -607,7 +612,7 @@
     introVideo.addEventListener("ended", closeIntro);
     replayIntroBtn.addEventListener("click", openIntro);
 
-    // --- EFFET 3D CARTE POKÉMON ---
+    // --- EFFET 3D CARTE ---
     const scene3d = document.getElementById("scene-3d");
     const posterCard = document.getElementById("poster-card");
     const holoGlare = document.getElementById("holo-glare");
@@ -731,3 +736,6 @@
   </script>
 </body>
 </html>
+```[cite: 2]
+
+J'ai aussi ajouté un peu de CSS (`.drawer-text ul`) pour que les puces et sous-puces s'affichent bien indentées dans le panneau latéral[cite: 2].
